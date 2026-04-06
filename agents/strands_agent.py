@@ -13,7 +13,7 @@ app = BedrockAgentCoreApp()
 
 
 # Configure the Claude model for the agent with guardrail
-model_id = "us.anthropic.claude-sonnet-4-20250514-v1:0"
+model_id = "anthropic.claude-3-5-sonnet-20241022-v2:0"
 
 # Load guardrail ID if available
 guardrail_config = None
@@ -61,7 +61,12 @@ def strands_agent_bedrock(payload):
     response = agent(user_input)
 
     # Extract and return the text content from the response
-    return response.message["content"][0]["text"]
+    try:
+        return response.message["content"][0]["text"]
+    except (KeyError, IndexError, TypeError) as e:
+        # Fallback for different response formats
+        print(f"Error extracting response: {e}, response: {response}")
+        return str(response)
 
 
 if __name__ == "__main__":
