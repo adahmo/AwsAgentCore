@@ -23,7 +23,7 @@ from json import dumps
 from sys import exit
 
 from boto3 import client as boto3_client
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, ParamValidationError
 
 # Configure logging
 logging.basicConfig(
@@ -53,14 +53,18 @@ def create_oidc_provider(iam_client):
     """
     # GitHub OIDC provider configuration
     github_url = "https://token.actions.githubusercontent.com"
+    github_host = "token.actions.githubusercontent.com"
     # GitHub's root CA thumbprint (required for OIDC trust)
-    thumbprint = ["6938fd4d98bab03faadb97b34396831e3780aea1", "1c58a3a8518e8759bf075b76b750d4f2df264fcd"]
+    thumbprints = [
+        "2b18947a6a9fc7764fd8b5fb18a863b0c6dac24f",
+        "1c58a3a8518e8759bf075b76b750d4f2df264fcd",
+    ]
     
     try:
         # Check if GitHub OIDC provider already exists
         providers = iam_client.list_open_id_connect_providers()
         for provider in providers["OpenIDConnectProviderList"]:
-            if github_url in provider["Arn"]:
+            if github_host in provider["Arn"]:
                 logger.info(f"GitHub OIDC provider already exists: {provider['Arn']}")
                 return provider["Arn"]
         
@@ -68,13 +72,13 @@ def create_oidc_provider(iam_client):
         logger.info("Creating GitHub OIDC identity provider...")
         response = iam_client.create_open_id_connect_provider(
             Url=github_url,                    # GitHub's OIDC endpoint
-            ThumbprintList=[thumbprint],        # GitHub's certificate thumbprint
+            ThumbprintList=thumbprints,       # GitHub's certificate thumbprints
             ClientIDList=["sts.amazonaws.com"] # AWS STS as the audience
         )
         logger.info(f"Created OIDC provider: {response['OpenIDConnectProviderArn']}")
         return response["OpenIDConnectProviderArn"]
         
-    except ClientError as e:
+    except (ClientError, ParamValidationError) as e:
         logger.error(f"Error creating OIDC provider: {e}")
         exit(1)
 
@@ -98,7 +102,7 @@ def create_github_role(iam_client, provider_arn, github_repo):
     Raises:
         SystemExit: If role creation fails
     """
-    role_name = "GitHubActions-AgentCore-Role"
+    role_name = "oidc-github-role"
     
     # Trust policy: defines who can assume this role
     trust_policy = {

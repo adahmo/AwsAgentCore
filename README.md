@@ -47,6 +47,21 @@ Reference Documentation: https://aws.amazon.com/blogs/security/use-iam-roles-to-
 python scripts/setup_oidc.py --github-repo <your-username>/<your-repo-name>
 ```
 
+If the script fails with a `botocore.exceptions.ParamValidationError` mentioning `ThumbprintList[0]`, the script is passing a nested list instead of the flat list of thumbprints required by the IAM API. The fixed version of [scripts/setup_oidc.py](/mnt/c/Users/USER-PC/AgentAI/githubactions-awsagentcore/scripts/setup_oidc.py) now sends:
+
+```python
+ThumbprintList=[
+  "2b18947a6a9fc7764fd8b5fb18a863b0c6dac24f",
+  "1c58a3a8518e8759bf075b76b750d4f2df264fcd",
+]
+```
+
+After pulling the fix, rerun:
+
+```bash
+python3 scripts/setup_oidc.py --github-repo <your-username>/<your-repo-name>
+```
+
 ### 3. Add GitHub Secrets
 In your GitHub repository settings, add:
 - **Secret Name**: `AWS_ROLE_ARN`

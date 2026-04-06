@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 env:
-  AWS_REGION: us-west-2
+  AWS_REGION: aus-west-2
   AGENT_NAME: strands_agent
   ECR_REPOSITORY: strands_agent_demo
 
@@ -64,8 +64,8 @@ jobs:
       uses: aws-actions/configure-aws-credentials@d0834ad3a60a024346910e522a81b0002bd37fea
       with:
         role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-        role-session-name: GitHubActions-AgentCore-Deploy
-        aws-region: ${{ env.AWS_REGION }}
+        role-session-name: oidc-github-role 
+        ws-region: ${{ env.AWS_REGION }}
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@18ce135bb5112fa8ce4ed6c17ab05699d7f3a5e0
